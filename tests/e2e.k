@@ -1,0 +1,31 @@
+import std;
+import net_interface from "..";
+import net;
+fn echo(host: const u8[:]) {
+    let l = net::listen_tcp(host, 0); assert(l > 0); defer net::close(l);
+    assert(net::accept(l, 5) == 0);
+    let c = net::connect_tcp(host, net::local_port(l), 1000); assert(c > 0); defer net::close(c);
+    let peer = net::accept(l, 1000); assert(peer > 0); defer net::close(peer);
+    assert(net::set_timeout(c, 500, 500) && net::set_timeout(peer, 500, 500));
+    assert(net::write_all(c, "OK") && net::shutdown_write(c));
+    var data = str(""); assert(net::read(peer, data, 1) == 1 && net::read(peer, data, 1) == 1 && net::read(peer, data, 1) == 0);
+    assert(net::write_all(peer, data) && net::shutdown_write(peer));
+    assert(net::read(c, data, 1) == 1 && net::read(c, data, 1) == 1 && net::read(c, data, 1) == 0 && data[..] == "OKOK");
+}
+fn main() {
+    let line = "00000000000000000000000000000001 01 80 10 80       lo\n";
+    let other = "20010db8000000000000000000000001 12 40 00 80     eth0\n";
+    var a: net_interface::Address[>..] = [];
+    assert(net_interface::parse_inet6(str(line, other), "lo", true, a) == 0 && a.len == 1 && a[0].ip[..] == "::1" && !a[0].unicast && a[0].prefix == 128);
+    assert(net_interface::parse_inet6(str(other, "bad\n"), "eth0", true, a) == 1 && a.len == 1);
+    assert(net_interface::parse_inet6(other, "eth0", false, a) == 2 && a.len == 1);
+    assert(net_interface::parse_inet6(other, "eth0", true, a) == 0 && a[1].ip[..] == "2001:db8::1" && a[1].prefix == 64);
+    let entries = [net_interface::Entry { "lo", "127.0.0.1/8", true }, net_interface::Entry { "eth0", "::ffff:c000:201/120", true }, net_interface::Entry { "eth0", "2001:0:0:1:0:0:1:1/64", true }];
+    var ip = str(""); assert(net_interface::node_ip(entries, "eth0", ip) == 0 && ip[..] == "192.0.2.1,2001::1:0:0:1:1");
+    assert(net_interface::list_addresses(entries, "lo", a) == 0 && a.len == 3 && !a[2].unicast);
+    assert(net_interface::interface_diagnostic(2) == "interface down");
+    echo(a[0].ip); echo(a[2].ip);
+    var live: net_interface::Address[>..] = [];
+    let rc = net_interface::linux_ipv6("lo", true, live); assert(rc == 7 || rc == 3 || (rc == 0 && live.len > 0));
+    print("E2E OK");
+}
