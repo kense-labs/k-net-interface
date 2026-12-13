@@ -28,4 +28,20 @@ fn main() {
         let count = 1 + (if code == 0 { 1 } else { 0 }) + (if j == 3 && i < 4 { 1 } else { 0 });
         law(k, code == 0, rc == 0, code == rc && rows.len == count && rows[0].ip[..] == "before" && (count == 1 || (rows[1].prefix == widths[i] && rows[1].ip[..] == "::1")) && (j != 3 || again == (if i < 4 { 0 } else { 1 }))); k += 1;
     } } }
+    // 368..431 (64): kube-router NetworkPolicy CIDR/except/proto/port evaluation
+    let rules = [net_interface::NetPolRule { cidr: "10.42.0.0/16", except_cidr: "10.42.1.0/24", proto: "TCP", port_start: 80, port_end: 443 }];
+    let ips = ["10.42.2.9", "10.42.1.9", "10.43.0.1", "bad-ip"];
+    let protos = ["TCP", "UDP"];
+    let ports = [80, 443, 8080, 0];
+    for sel in 2 {
+        for ii in 4 {
+            for pi in 2 {
+                for pti in 4 {
+                    let ok = net_interface::netpol_eval(sel == 1, rules, ips[ii], protos[pi], ports[pti]);
+                    let want = if sel == 0 { true } else { ii == 0 && pi == 0 && (pti == 0 || pti == 1) };
+                    law(k, want, ok, true); k += 1;
+                }
+            }
+        }
+    }
 }

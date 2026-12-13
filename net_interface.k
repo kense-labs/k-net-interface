@@ -93,3 +93,52 @@ fn linux_ipv6(name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
     var raw = str(""); loop { let n = os_reader::read(id, raw, 4096); if n < 0 { return 7; } if n == 0 { break; } if raw.len > 524288 { return 6; } }
     return parse_inet6(raw, name, up, out);
 }
+
+// ---- kube-router/v2 Kubernetes NetworkPolicy evaluation ----
+
+struct NetPolRule {
+    cidr: u8[..64] = "",
+    except_cidr: u8[..64] = "",
+    proto: u8[..8] = "TCP",
+    port_start: i64 = 0,
+    port_end: i64 = 0,
+}
+
+fn netpol_ip_in_cidr(ip: const u8[:], cidr: const u8[:]) -> bool {
+    var ib: u8[16] = [0; 16];
+    if interface_ip::parse(ip, ib) != 4 { return false; }
+    let net_s, mask_s, ok = split_once(cidr, 47);
+    if !ok || mask_s.len == 0 || mask_s.len > 2 { return false; }
+    var bits: i64 = 0;
+    for c in mask_s {
+        if c < '0' || c > '9' { return false; }
+        bits = bits * 10 + (c - '0');
+    }
+    if bits < 0 || bits > 32 { return false; }
+    var nb: u8[16] = [0; 16];
+    if interface_ip::parse(net_s, nb) != 4 { return false; }
+    for i in bits {
+        let m = (128 >> (i % 8)) as u8;
+        if (ib[i / 8] & m) != (nb[i / 8] & m) { return false; }
+    }
+    return true;
+}
+
+fn netpol_eval(selected: bool, rules: const NetPolRule[:], src_ip: const u8[:], proto: const u8[:], dst_port: i64) -> bool {
+    if !selected { return true; }
+    if dst_port < 1 || dst_port > 65535 { return false; }
+    if proto != "TCP" && proto != "UDP" && proto != "SCTP" { return false; }
+    var ib: u8[16] = [0; 16];
+    if interface_ip::parse(src_ip, ib) != 4 { return false; }
+    for r in rules {
+        if r.proto.len > 0 && r.proto[..] != proto { continue; }
+        if r.port_start > 0 {
+            let hi = if r.port_end > 0 { r.port_end } else { r.port_start };
+            if hi < r.port_start || dst_port < r.port_start || dst_port > hi { continue; }
+        }
+        if r.cidr.len > 0 && !netpol_ip_in_cidr(src_ip, r.cidr[..]) { continue; }
+        if r.except_cidr.len > 0 && netpol_ip_in_cidr(src_ip, r.except_cidr[..]) { continue; }
+        return true;
+    }
+    return false;
+}

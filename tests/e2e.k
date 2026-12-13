@@ -27,5 +27,12 @@ fn main() {
     echo(a[0].ip); echo(a[2].ip);
     var live: net_interface::Address[>..] = [];
     let rc = net_interface::linux_ipv6("lo", true, live); assert(rc == 7 || rc == 3 || (rc == 0 && live.len > 0));
+    let np = [net_interface::NetPolRule { cidr: "10.42.0.0/16", except_cidr: "10.42.1.0/24", proto: "TCP", port_start: 80, port_end: 8080 }];
+    assert(net_interface::netpol_eval(false, [], "192.168.1.1", "TCP", 443));
+    assert(!net_interface::netpol_eval(true, [], "10.42.2.5", "TCP", 80));
+    assert(net_interface::netpol_eval(true, np, "10.42.2.5", "TCP", 443));
+    assert(!net_interface::netpol_eval(true, np, "10.42.1.5", "TCP", 443));
+    assert(!net_interface::netpol_eval(true, np, "10.42.2.5", "UDP", 443));
+    assert(!net_interface::netpol_eval(true, np, "10.42.2.5", "TCP", 22));
     print("E2E OK");
 }
