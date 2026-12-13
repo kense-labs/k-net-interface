@@ -1,19 +1,19 @@
 # 有限域契约验证
 
-- 实现提交 `b7674fd87d0a2ed13db89c73c9d9811ae80c7462`，工具 `k v0.4.1-65-gaa152f5 (runtime ad0b647c1a57)`
-- [端到端程序](../tests/e2e.k) 通过。验证范围为按网卡名枚举调用方提供的双栈 CIDR 快照，按 K3s 选址顺序取唯一 IPv4 与首个 IPv6 单播地址。另支持 Linux /proc/net/if_inet6 记录，接口启用状态由调用方提供。仅接收十六进制 IPv6 或独立点分 IPv4，映射 IPv6 前缀至少 96 位。未实现系统 IPv4 自动枚举、热插拔订阅或网卡命名空间切换。
-- [独立判据及枚举](model.k) 生成 368 个观察值，期望为真的有 90 个，为假的有 278 个。
-- 输入边界为八类 IPv4、八类 IPv6 和五种网卡状态组合，再对六种内核前缀与四种记录场景、两种链路状态检查输出、错误和失败隔离。双栈 TCP 回环测试 1 字节读、超时、半关闭和 EOF。本机未在 Linux 上核对真实 proc 内容。
-- 契约文件 SHA-256 为 `77a5dcd42e4f0e80288ba3fb83d421ae828fe3d0e3aa3a8c29e212a604913097`。
+- 实现提交 `b5b180b19f0d7c9d9fca5904838bc8319db465e5`，工具 `k v0.4.1-65-gaa152f5 (runtime ad0b647c1a57)`
+- [端到端程序](../tests/e2e.k) 通过。验证范围为解析接口地址快照与 Linux /proc/net/if_inet6 选出单播节点地址，并新增面向 kube-router/v2 的 Kubernetes NetworkPolicy IPv4 CIDR、except 排除、协议与端口范围求值。
+- [独立判据及枚举](model.k) 生成 432 个观察值，期望为真的有 124 个，为假的有 308 个。
+- 输入边界为保留原 368 项网卡地址与 if_inet6 判据，新增 64 项 NetworkPolicy 选择器默认拒绝、ipBlock.cidr、ipBlock.except、协议与端口范围组合，共 432 项。
+- 契约文件 SHA-256 为 `e4a99a25c97c7b862f1a18c26334f1bba336282cba31d61c0c1ab30ae55ade6b`。
 
 ## 结果
 
 ```text
-states: 735 generated, 368 distinct, 0 left on queue, depth 2
-actions (times enabled): Done=367 Evaluate=367
+states: 863 generated, 432 distinct, 0 left on queue, depth 2
+actions (times enabled): Done=431 Evaluate=431
 VERDICT: PASS
-states: 737 generated, 369 distinct, 0 left on queue, depth 2
-actions (times enabled): Done=368 Evaluate=368
+states: 865 generated, 433 distinct, 0 left on queue, depth 2
+actions (times enabled): Done=432 Evaluate=432
 VERDICT: PASS
 ```
 
@@ -21,7 +21,7 @@ TLC 穷举前 N−1 和全部 N 个观察值。每个编号由 K 测试程序的
 
 ## 反例
 
-在临时副本把 `if v4.len != 0 { return 4; }` 改为 `if v4.len == 0 { return 4; }` 后，第 0 号观察值出现反例。预期 1，实际 0，后置条件 0。模型中反转 Observed 判断也触发 ContractHolds 违规。原始源码未被更改。
+在临时副本把 `        if r.except_cidr.len > 0 && netpol_ip_in_cidr(src_ip, r.except_cidr[..]) { continue; }` 改为 `        if false && r.except_cidr.len > 0 && netpol_ip_in_cidr(src_ip, r.except_cidr[..]) { continue; }` 后，第 408 号观察值出现反例。预期 0，实际 1，后置条件 1。模型中反转 Observed 判断也触发 ContractHolds 违规。原始源码未被更改。
 
 ## 复核
 
