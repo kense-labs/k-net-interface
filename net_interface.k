@@ -97,11 +97,11 @@ fn linux_ipv6(name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
 // ---- kube-router/v2 Kubernetes NetworkPolicy evaluation ----
 
 struct NetPolRule {
-    cidr: u8[..64] = "",
+    cidr:        u8[..64] = "",
     except_cidr: u8[..64] = "",
-    proto: u8[..8] = "TCP",
-    port_start: i64 = 0,
-    port_end: i64 = 0,
+    proto:       u8[..8]  = "TCP",
+    port_start:  i64      = 0,
+    port_end:    i64      = 0,
 }
 
 fn netpol_ip_in_cidr(ip: const u8[:], cidr: const u8[:]) -> bool {
