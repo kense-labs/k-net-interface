@@ -13,3 +13,8 @@ interface_diagnostic(error) -> Diagnostic
 | 成功 | 返回规范地址或连接状态，可按[验收用例](ACCEPTANCE.md)复核 |
 | 失败 | 保留错误分类和出错上下文。非法地址和超时不得无限等待 |
 | 生命周期 | 调用方持有输入。跨调用保存的数据须显式复制或转移所有权 |
+
+## Kubernetes NetworkPolicy 规则求值（github.com/cloudnativelabs/kube-router/v2）
+
+- `netpol_ip_in_cidr(ip, cidr)`：严格校验并判断 IPv4 地址是否落入给定 CIDR 网段。
+- `netpol_eval(selected, rules, src_ip, proto, dst_port)`：未命中选择器时默认放行；命中选择器时默认拒绝，仅当存在规则同时匹配协议、端口范围及 `ipBlock.cidr` 且不命中 `ipBlock.except` 排除网段时放行。
