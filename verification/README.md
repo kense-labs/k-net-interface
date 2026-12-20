@@ -1,6 +1,6 @@
 # 有限域契约验证
 
-- 实现提交 `b5b180b19f0d7c9d9fca5904838bc8319db465e5`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
+- 实现提交 `0b0ad6b79c2b06283dbdf69c9325fa6184c2b0f3`，工具 `k v0.8.5 (runtime 05df1a2ae2ee)`
 - [端到端程序](../tests/e2e.k) 通过。验证范围为解析接口地址快照与 Linux /proc/net/if_inet6 选出单播节点地址，并新增面向 kube-router/v2 的 Kubernetes NetworkPolicy IPv4 CIDR、except 排除、协议与端口范围求值。
 - [独立判据及枚举](model.k) 生成 432 个观察值，期望为真的有 124 个，为假的有 308 个。
 - 输入边界为保留原 368 项网卡地址与 if_inet6 判据，新增 64 项 NetworkPolicy 选择器默认拒绝、ipBlock.cidr、ipBlock.except、协议与端口范围组合，共 432 项。
