@@ -88,10 +88,13 @@ fn parse_inet6(data: const u8[:], name: const u8[:], up: bool, out: Address[>..]
     }
     return list_addresses(entries, name, out);
 }
-fn linux_ipv6(name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
-    let id = os_reader::open("/proc/net/if_inet6"); if id == 0 { return 7; } defer os_reader::close(id);
+fn read_inet6_file(path: const u8[:], name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
+    let id = os_reader::open(path); if id == 0 { return 7; } defer os_reader::close(id);
     var raw = str(""); loop { let n = os_reader::read(id, raw, 4096); if n < 0 { return 7; } if n == 0 { break; } if raw.len > 524288 { return 6; } }
     return parse_inet6(raw, name, up, out);
+}
+fn linux_ipv6(name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
+    return read_inet6_file("/proc/net/if_inet6", name, up, out);
 }
 
 // ---- kube-router/v2 Kubernetes NetworkPolicy evaluation ----

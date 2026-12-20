@@ -1,6 +1,6 @@
 package {
     name = "net_interface"
-    version = "0.2.0"
+    version = "0.2.1"
     license = "MIT"
     edition = "2026"
     description = "K0409 K 网卡枚举 (网络服务 / 网络基础)"

@@ -1,6 +1,7 @@
 import std;
 import net_interface from "..";
 import net;
+import os;
 fn echo(host: const u8[:]) {
     let l = net::listen_tcp(host, 0); assert(l > 0); defer net::close(l);
     assert(net::accept(l, 5) == 0);
@@ -34,5 +35,9 @@ fn main() {
     assert(!net_interface::netpol_eval(true, np, "10.42.1.5", "TCP", 443));
     assert(!net_interface::netpol_eval(true, np, "10.42.2.5", "UDP", 443));
     assert(!net_interface::netpol_eval(true, np, "10.42.2.5", "TCP", 22));
+    for drc in 8 { assert(net_interface::interface_diagnostic(drc).len > 0); }
+    let f6 = str("inet6-", random_seed()); assert(write_file(f6, str(line, other))); defer delete_file(f6);
+    var from_file: net_interface::Address[>..] = [];
+    assert(net_interface::read_inet6_file(f6, "lo", true, from_file) == 0 && from_file.len == 1);
     print("E2E OK");
 }
