@@ -4,12 +4,12 @@ import os;
 import .internal.interface_ip;
 struct Entry { name: u8[..15], cidr: u8[..64], up: bool }
 struct Address { ip: u8[..45], prefix: i64, ipv6: bool, unicast: bool }
-fn interface_diagnostic(rc: i64) -> const u8[:] {
+inline fn interface_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 { return "ok"; } if rc == 1 { return "invalid interface or CIDR"; } if rc == 2 { return "interface down"; }
     if rc == 3 { return "interface absent"; } if rc == 4 { return "multiple IPv4 addresses"; } if rc == 5 { return "no unicast address"; }
     if rc == 6 { return "snapshot too large"; } return "cannot read Linux IPv6 addresses";
 }
-fn valid_name(name: const u8[:]) -> bool {
+inline fn valid_name(name: const u8[:]) -> bool {
     if name.len == 0 || name.len > 15 || name == "." || name == ".." { return false; }
     for c in name { if c <= 32 || c == 127 || c == 47 || c == 58 { return false; } } return true;
 }
@@ -56,7 +56,7 @@ fn list_addresses(entries: const Entry[:], name: const u8[:], out: Address[>..]&
     }
     if next.len == 0 { return 3; } for a in next { out.push(a); } return 0;
 }
-fn node_ip(entries: const Entry[:], name: const u8[:], out: u8[>..]&) -> i64 {
+inline fn node_ip(entries: const Entry[:], name: const u8[:], out: u8[>..]&) -> i64 {
     var addresses: Address[>..] = []; let rc = list_addresses(entries, name, addresses); if rc != 0 { return rc; }
     var v4 = str(""); var v6 = str("");
     for a in addresses {
@@ -67,7 +67,7 @@ fn node_ip(entries: const Entry[:], name: const u8[:], out: u8[>..]&) -> i64 {
     if v4.len == 0 && v6.len == 0 { return 5; }
     out.append(v4); if v4.len > 0 && v6.len > 0 { out.push(44); } out.append(v6); return 0;
 }
-fn hex_number(s: const u8[:]) -> i64 {
+inline fn hex_number(s: const u8[:]) -> i64 {
     if s.len == 0 || s.len > 8 { return -1; } var n = 0;
     for c in s { let d = ascii::hex_value(c); if d < 0 { return -1; } n = n * 16 + d; } return n;
 }
@@ -88,12 +88,12 @@ fn parse_inet6(data: const u8[:], name: const u8[:], up: bool, out: Address[>..]
     }
     return list_addresses(entries, name, out);
 }
-fn read_inet6_file(path: const u8[:], name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
+inline fn read_inet6_file(path: const u8[:], name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
     let id = os_reader::open(path); if id == 0 { return 7; } defer os_reader::close(id);
     var raw = str(""); loop { let n = os_reader::read(id, raw, 4096); if n < 0 { return 7; } if n == 0 { break; } if raw.len > 524288 { return 6; } }
     return parse_inet6(raw, name, up, out);
 }
-fn linux_ipv6(name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
+inline fn linux_ipv6(name: const u8[:], up: bool, out: Address[>..]&) -> i64 {
     return read_inet6_file("/proc/net/if_inet6", name, up, out);
 }
 
@@ -107,7 +107,7 @@ struct NetPolRule {
     port_end:    i64      = 0,
 }
 
-fn netpol_ip_in_cidr(ip: const u8[:], cidr: const u8[:]) -> bool {
+inline fn netpol_ip_in_cidr(ip: const u8[:], cidr: const u8[:]) -> bool {
     var ib: u8[16] = [0; 16];
     if interface_ip::parse(ip, ib) != 4 { return false; }
     let net_s, mask_s, ok = split_once(cidr, 47);
@@ -127,7 +127,7 @@ fn netpol_ip_in_cidr(ip: const u8[:], cidr: const u8[:]) -> bool {
     return true;
 }
 
-fn netpol_eval(selected: bool, rules: const NetPolRule[:], src_ip: const u8[:], proto: const u8[:], dst_port: i64) -> bool {
+inline fn netpol_eval(selected: bool, rules: const NetPolRule[:], src_ip: const u8[:], proto: const u8[:], dst_port: i64) -> bool {
     if !selected { return true; }
     if dst_port < 1 || dst_port > 65535 { return false; }
     if proto != "TCP" && proto != "UDP" && proto != "SCTP" { return false; }

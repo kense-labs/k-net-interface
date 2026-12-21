@@ -21,7 +21,7 @@ fn parse(s: const u8[:], out: u8[:]) -> i64 {
             out[2 * j] = (x >> 8) as u8; out[2 * j + 1] = x as! u8; j += 1; count += 1; } }
     if (gap && count < 8) || (!gap && count == 8) { return 16; } return 0;
 }
-fn contains_ip(cidr: const u8[:], ip: const u8[:]) -> bool {
+inline fn contains_ip(cidr: const u8[:], ip: const u8[:]) -> bool {
     let base, mask, has = split_once(cidr, '/'); let bits, ok = parse_int(mask);
     var a: u8[16] = [0; 16]; var b: u8[16] = [0; 16]; let n = parse(base, a);
     if !has || !ok || n == 0 || parse(ip, b) != n || bits < 0 || bits > 8 * n { return false; }
